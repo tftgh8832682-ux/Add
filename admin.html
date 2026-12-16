@@ -1,0 +1,14 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin // Matrix Node</title><link rel="stylesheet" href="/style.css"></head>
+<body><canvas id="rain"></canvas><div class="admin-wrap"><h1 style="font-family:monospace;color:#32ff78">ADMIN <em>CONSOLE</em></h1><p>لوحة إدارة الصور والزيارات</p>
+<label>كلمة مرور الإدارة</label><input id="pw" type="password" placeholder="Admin password">
+<button id="load">دخول لوحة التحكم</button><p id="msg"></p>
+<section id="panel" hidden><h3>إضافة صور</h3><input id="files" type="file" accept="image/*" multiple><button id="upload">رفع الصور</button><h3>حالة الموقع</h3><p id="visits"></p><button id="reset">إعادة فتح الموقع (تصفير الزيارات)</button><h3>الصور المرفوعة</h3><div id="list" class="admin-list"></div></section>
+</div><script>
+const $=id=>document.getElementById(id);let password='';
+async function api(url,opts={}){opts.headers={...(opts.headers||{}),'x-admin-password':password};const r=await fetch(url,opts);const d=await r.json();if(!r.ok)throw Error(d.error||'Error');return d}
+async function refresh(){const d=await api('/api/admin/status');$('visits').textContent=`الزيارات المستخدمة: ${d.visits} / 3`;const list=$('list');list.innerHTML='';d.photos.forEach(p=>{const row=document.createElement('div');row.className='admin-item';const s=document.createElement('span');s.textContent=p.original_name||p.filename;const b=document.createElement('button');b.textContent='حذف';b.onclick=async()=>{await api('/api/admin/photos/'+p.id,{method:'DELETE'});refresh()};row.append(s,b);list.append(row)})}
+$('load').onclick=async()=>{password=$('pw').value;try{await refresh();$('panel').hidden=false;$('msg').textContent='تم الدخول'}catch(e){$('msg').textContent=e.message}};
+$('upload').onclick=async()=>{const fd=new FormData();[...$('files').files].forEach(f=>fd.append('photos',f));try{const d=await api('/api/admin/upload',{method:'POST',body:fd});$('msg').textContent=`تم رفع ${d.uploaded} صورة`;refresh()}catch(e){$('msg').textContent=e.message}};
+$('reset').onclick=async()=>{if(confirm('إعادة فتح الموقع وتصفير الزيارات؟')){await api('/api/admin/reset',{method:'POST'});refresh()}};
+const c=document.getElementById('rain'),x=c.getContext('2d');let drops=[];function size(){c.width=innerWidth;c.height=innerHeight;drops=Array(Math.floor(c.width/17)).fill(1)}onresize=size;size();setInterval(()=>{x.fillStyle='rgba(0,4,2,.08)';x.fillRect(0,0,c.width,c.height);x.fillStyle='#20e85e';x.font='14px monospace';drops.forEach((v,i)=>{x.fillText('01アイ'[Math.random()*4|0],i*17,v*17);drops[i]=v*17>c.height&&Math.random()>.97?0:v+1})},45);
+</script></body></html>
